@@ -1,0 +1,27 @@
+{
+  "actualizado": "2026-12-05T08:00:00-06:00",
+  "recolectores": [
+    {
+      "idRecolector": "REC-01",
+      "nombreCompleto": "Carlos Mendoza Ríos",
+      "numeroUnidad": "UNIDAD-FRIO-04",
+      "rutaAsignada": "Ruta Norte - Cuernavaca / Jiutepec",
+      "turno": "Matutino (06:00 - 14:00)"
+    },
+    {
+      "idRecolector": "REC-02",
+      "nombreCompleto": "Lucía Herrera Salgado",
+      "numeroUnidad": "UNIDAD-FRIO-07",
+      "rutaAsignada": "Ruta Sur - Temixco / Emiliano Zapata",
+      "turno": "Matutino (06:00 - 14:00)"
+    },
+    {
+      "idRecolector": "REC-03",
+      "nombreCompleto": "Javier Domínguez Cruz",
+      "numeroUnidad": "UNIDAD-SECA-02",
+      "rutaAsignada": "Ruta Oriente - Cuautla",
+      "turno": "Vespertino (14:00 - 21:00)"
+    }
+  ]
+}
+

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BancoAlimentos Morelos | PWA</title>
+
+  <!-- TODO [Módulo 1]: Agregar meta theme-color, manifest.json (./manifest.json)
+       y etiquetas de compatibilidad explícita iOS/Safari (apple-touch-icon, apple-mobile-web-app-capable) -->
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- TODO [Módulo 1]: Construir App Shell mobile-first de alto contraste (andenes con poca luz):
+       - Header con estado de red (En línea / Offline) y botones de instalación (Android + guía manual iOS)
+       - Barra de estado Outbox (pendientes por sincronizar)
+       - Vistas: 1) Recolección en Andén, 2) Manifiestos/Outbox, 3) Tablero de Acopio, 4) Catálogos/Sistema
+       - Modales de Pre-Permiso ético (GPS y Cámara), visor <video autoplay playsinline muted> + <canvas> oculto y guía iOS -->
+  <main class="app-shell">
+    <h1>BancoAlimentos Morelos – Esqueleto Base PWA</h1>
+    <p>Proyecto dividido en 4 módulos. Consulta el README.md y los Issues asignados en GitHub.</p>
+  </main>
+
+  <!-- Carga modular ordenada (100% Vanilla JS, CERO async/await, rutas relativas ./) -->
+  <script src="./js/config.js"></script>
+  <!-- Módulo 1 -->
+  <script src="./js/install-helper.js"></script>
+  <!-- Módulo 2 -->
+  <script src="./js/db-helper.js"></script>
+  <!-- Módulo 3 -->
+  <script src="./js/geo-helper.js"></script>
+  <script src="./js/camera-helper.js"></script>
+  <script src="./js/sync-helper.js"></script>
+  <!-- Módulo 4 -->
+  <script src="./js/business-logic.js"></script>
+  <script src="./js/dashboard-helper.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

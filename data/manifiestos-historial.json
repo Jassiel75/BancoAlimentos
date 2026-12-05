@@ -1,0 +1,104 @@
+{
+  "actualizado": "2026-12-05T08:30:00-06:00",
+  "manifiestos": [
+    {
+      "folioDonacion": "BAM-20261204-001",
+      "idSucursal": "SUC-MOR-001",
+      "nombreSucursal": "Supermercado Norte — Cuernavaca Centro (Andén Subterráneo)",
+      "idRecolector": "REC-01",
+      "nombreRecolector": "Carlos Mendoza Ríos",
+      "timestampLlegada": "2026-12-04T08:15:00-06:00",
+      "timestampCierre": "2026-12-04T08:52:00-06:00",
+      "coordenadasAnden": {
+        "lat": 18.9212,
+        "lng": -99.2344,
+        "precisionMetros": 18
+      },
+      "validacionUbicacion": "en_anden",
+      "folioAccesoProveedor": "",
+      "justificacionUbicacion": "",
+      "lotes": [
+        {
+          "idLote": "LOT-DEMO-01",
+          "idCategoria": "CAT-LAC",
+          "nombreCategoria": "lacteos",
+          "descripcionProducto": "Yogurt bebible natural 1L (lote anaquel)",
+          "cantidadCajas": 6,
+          "pesoBrutoKg": 48.0,
+          "pesoMermaKg": 3.0,
+          "pesoNetoAprovechableKg": 45.0,
+          "fechaCaducidad": "2026-12-07",
+          "estadoSanitario": "consumo_inmediato",
+          "cadenaFrioVerificada": true
+        },
+        {
+          "idLote": "LOT-DEMO-02",
+          "idCategoria": "CAT-FRV",
+          "nombreCategoria": "frutas_verduras",
+          "descripcionProducto": "Jitomate saladet y manzana gala",
+          "cantidadCajas": 10,
+          "pesoBrutoKg": 95.0,
+          "pesoMermaKg": 8.5,
+          "pesoNetoAprovechableKg": 86.5,
+          "fechaCaducidad": "2026-12-10",
+          "estadoSanitario": "apto",
+          "cadenaFrioVerificada": false
+        }
+      ],
+      "observacionesRecoleccion": "Entrega ordenada en andén 2 con sello intacto.",
+      "evidenciaFotoBase64": "",
+      "estadoBorrador": "cerrado",
+      "estatusSync": "sincronizado"
+    },
+    {
+      "folioDonacion": "BAM-20261204-002",
+      "idSucursal": "SUC-MOR-003",
+      "nombreSucursal": "Abarrotera Morelos — Temixco Sur",
+      "idRecolector": "REC-02",
+      "nombreRecolector": "Lucía Herrera Salgado",
+      "timestampLlegada": "2026-12-04T10:10:00-06:00",
+      "timestampCierre": "2026-12-04T10:40:00-06:00",
+      "coordenadasAnden": {
+        "lat": null,
+        "lng": null,
+        "precisionMetros": null
+      },
+      "validacionUbicacion": "manual_anden",
+      "folioAccesoProveedor": "PROV-TMX-4491",
+      "justificacionUbicacion": "Techo metálico de andén bloqueó señal GPS.",
+      "lotes": [
+        {
+          "idLote": "LOT-DEMO-03",
+          "idCategoria": "CAT-ABA",
+          "nombreCategoria": "abarrotes",
+          "descripcionProducto": "Arroz y frijol en empaque de 1kg (caja abollada)",
+          "cantidadCajas": 8,
+          "pesoBrutoKg": 80.0,
+          "pesoMermaKg": 2.0,
+          "pesoNetoAprovechableKg": 78.0,
+          "fechaCaducidad": "2027-04-15",
+          "estadoSanitario": "apto",
+          "cadenaFrioVerificada": false
+        },
+        {
+          "idLote": "LOT-DEMO-04",
+          "idCategoria": "CAT-PAN",
+          "nombreCategoria": "panaderia",
+          "descripcionProducto": "Pan de caja integral",
+          "cantidadCajas": 5,
+          "pesoBrutoKg": 25.0,
+          "pesoMermaKg": 1.5,
+          "pesoNetoAprovechableKg": 23.5,
+          "fechaCaducidad": "2026-12-06",
+          "estadoSanitario": "consumo_inmediato",
+          "cadenaFrioVerificada": false
+        }
+      ],
+      "observacionesRecoleccion": "Se verificó acceso con guardia de andén.",
+      "evidenciaFotoBase64": "",
+      "estadoBorrador": "cerrado",
+      "estatusSync": "sincronizado"
+    }
+  ]
+}
+

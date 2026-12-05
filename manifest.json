@@ -1,0 +1,11 @@
+{
+  "name": "BancoAlimentos Morelos",
+  "short_name": "BancoAlimentos",
+  "description": "TODO [Módulo 1]: Completar descripción, colores de tema e iconos PNG exactos 192x192 y 512x512.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1310",
+  "theme_color": "#16a34a",
+  "icons": []
+}

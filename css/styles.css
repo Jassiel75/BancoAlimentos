@@ -1,0 +1,26 @@
+/* ==========================================================================
+   MÓDULO 1 (Integrante 1): Estilos del App Shell Mobile-First de Alto Contraste
+   ==========================================================================
+   TODO [Módulo 1]:
+   - Definir paleta de alto contraste pensada para andenes de carga con poca luz.
+   - Estilizar header fijo, píldora online/offline, tarjetas, formularios táctiles (>=44px),
+     semáforo sanitario (apto verde, consumo_inmediato naranja, merma_descarte rojo),
+     navegación inferior mobile-first y modales de pre-permiso / cámara / guía iOS.
+*/
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: #0b1310;
+  color: #f8fafc;
+}
+
+.app-shell {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px;
+}

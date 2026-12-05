@@ -1,0 +1,46 @@
+{
+  "actualizado": "2026-12-05T08:00:00-06:00",
+  "categorias": [
+    {
+      "idCategoria": "CAT-LAC",
+      "nombreCategoria": "lacteos",
+      "etiqueta": "Lácteos y Derivados",
+      "diasMinimosVigencia": 3,
+      "requiereRefrigeracion": true,
+      "kgPorDespensa": 1.5
+    },
+    {
+      "idCategoria": "CAT-FRV",
+      "nombreCategoria": "frutas_verduras",
+      "etiqueta": "Frutas y Verduras",
+      "diasMinimosVigencia": 2,
+      "requiereRefrigeracion": false,
+      "kgPorDespensa": 3.0
+    },
+    {
+      "idCategoria": "CAT-PAN",
+      "nombreCategoria": "panaderia",
+      "etiqueta": "Panadería y Tortillería",
+      "diasMinimosVigencia": 1,
+      "requiereRefrigeracion": false,
+      "kgPorDespensa": 1.5
+    },
+    {
+      "idCategoria": "CAT-ABA",
+      "nombreCategoria": "abarrotes",
+      "etiqueta": "Abarrotes Secos",
+      "diasMinimosVigencia": 15,
+      "requiereRefrigeracion": false,
+      "kgPorDespensa": 2.5
+    },
+    {
+      "idCategoria": "CAT-CAR",
+      "nombreCategoria": "carnicos",
+      "etiqueta": "Cárnicos y Embutidos",
+      "diasMinimosVigencia": 2,
+      "requiereRefrigeracion": true,
+      "kgPorDespensa": 1.0
+    }
+  ]
+}
+

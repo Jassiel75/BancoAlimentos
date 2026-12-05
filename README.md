@@ -1,0 +1,68 @@
+# BancoAlimentos Morelos – Plataforma PWA de Trazabilidad de Recolección Perecedera y Control de Mermas
+
+**Asignatura:** Desarrollo de Aplicaciones Web Progresivas (PWA)  
+**Modalidad:** Equipo de 4 Integrantes (Desarrollo Integral Offline-First)
+
+---
+
+## Restricciones Arquitectónicas No Negociables
+
+1. **100% JavaScript Vanilla:** Prohibido usar frameworks (React, Angular, Vue) y librerías externas para PWA o base de datos (`Workbox`, `Dexie`, `PouchDB`, `idb`).
+2. **Cero `async / await`:** Toda la asincronía debe construirse con `new Promise()`, `.then()`, `.catch()` y `Promise.all()`.
+3. **Producción en GitHub Pages:** Despliegue bajo HTTPS con rutas relativas (`./`), verificable en computadora y dispositivos móviles (Android e iOS).
+
+---
+
+## Estructura del Repositorio y División en 4 Módulos
+
+```text
+BancoAlimentos/
+├── index.html                  # [Módulo 1] App Shell mobile-first de alto contraste
+├── manifest.json               # [Módulo 1] Manifiesto PWA (rutas ./ e iconos 192/512)
+├── sw.js                       # [Módulo 1] Cache API (TTL/FIFO) + [Módulo 3] Background Sync
+├── css/
+│   └── styles.css              # [Módulo 1] Estilos de alto contraste para andenes
+├── icons/                      # [Módulo 1] icon-192.png, icon-512.png, apple-touch-icon.png
+├── data/                       # Catálogos base JSON compartidos
+│   ├── cadenas.json
+│   ├── categorias.json
+│   ├── recolectores.json
+│   └── manifiestos-historial.json
+└── js/
+    ├── config.js               # Constantes y contratos compartidos (DB, URLs, reglas)
+    ├── install-helper.js       # [Módulo 1] beforeinstallprompt, guía iOS y registro SW
+    ├── db-helper.js            # [Módulo 2] IndexedDB Multi-Store y patrón Outbox
+    ├── geo-helper.js           # [Módulo 3] GPS ético (Pre-Permiso + RN-01 + Plan B)
+    ├── camera-helper.js        # [Módulo 3] Cámara ética + compresión <canvas> (RN-06)
+    ├── sync-helper.js          # [Módulo 3] Background Sync + respaldo online Safari/iOS
+    ├── business-logic.js       # [Módulo 4] Reglas de negocio obligatorias (RN-01..RN-07)
+    ├── dashboard-helper.js     # [Módulo 4] Tablero de Acopio y distribución comunitaria
+    └── app.js                  # [Módulo 4] Orquestador de vistas e integración
+```
+
+### Responsabilidades por Integrante
+
+| Integrante | Módulo | Archivos Asignados |
+| --- | --- | --- |
+| **Integrante 1** | Arquitectura Base, Cache API e Instalabilidad | `index.html`, `css/styles.css`, `manifest.json`, `icons/`, `js/install-helper.js`, `sw.js` (Caché) |
+| **Integrante 2** | Motor de Persistencia (`IndexedDB` + Outbox Multi-Store) | `js/db-helper.js`, documentación de stores en `README.md` |
+| **Integrante 3** | Sincronización en Segundo Plano y Módulos de Hardware | `js/geo-helper.js`, `js/camera-helper.js`, `js/sync-helper.js`, `sw.js` (Background Sync) |
+| **Integrante 4** | Lógica de Negocio, Clasificador de Perecederos y Tablero | `js/business-logic.js`, `js/dashboard-helper.js`, `js/app.js` |
+
+---
+
+## Flujo de Trabajo Colaborativo (Issues, Ramas y Pull Requests)
+
+1. Acepta la invitación de colaborador al repositorio y revisa tu **Issue asignado** en la pestaña **Issues**.
+2. Crea tu rama vinculada al Issue (ej. `feat/mod1-app-shell`, `feat/mod2-indexeddb`, `feat/mod3-sync-hardware`, `feat/mod4-reglas-tablero`).
+3. Desarrolla respetando los nombres de contratos en `js/config.js` y las restricciones (Vanilla JS, **cero `async/await`**, rutas `./`).
+4. Realiza commits descriptivos en tu rama y abre un **Pull Request** hacia `main` referenciando tu Issue (`Closes #N`).
+
+---
+
+## Documentación Técnica (A completar por el equipo al cerrar cada módulo)
+
+- [ ] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2*
+- [ ] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1*
+- [ ] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3*
+- [ ] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
