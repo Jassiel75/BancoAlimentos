@@ -9,6 +9,9 @@
  */
 'use strict';
 
+// Módulos compartidos con la página (NO duplicar lógica de IndexedDB ni de envío aquí)
+importScripts('./js/config.js', './js/db-helper.js', './js/sync-helper.js');
+
 /* ============================================================================
    SECCIÓN MÓDULO 1 (Integrante 1): Cache API, TTL 24h y Expulsión FIFO (máx 30)
    ============================================================================
@@ -39,9 +42,8 @@ self.addEventListener('fetch', function () {
    ============================================================================
    TODO [Módulo 3]:
    - Escuchar evento 'sync' para el tag 'sync-outbox-donaciones'.
-   - Abrir IndexedDB ('BancoAlimentosMorelosDB') con Promesas puras.
-   - Leer manifiestos pendientes en 'outbox_donaciones' y enviarlos vía fetch POST.
-   - Actualizar estado a 'sincronizado' y registrar auditoría en 'bitacora_acopio'.
+   - event.waitUntil(SyncHelper.procesarOutbox('sync')) (usa DBHelper, ya importado arriba).
+   - Si hubo fallidos, rechazar la Promise para que el navegador reintente el sync.
    - Notificar a los clientes abiertos con self.clients.matchAll() + client.postMessage().
 */
 

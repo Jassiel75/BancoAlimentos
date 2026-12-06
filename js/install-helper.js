@@ -31,10 +31,21 @@
     return Promise.resolve({ soportado: false, registration: null });
   }
 
+  function inicializarIndicadorRed() {
+    // TODO [Módulo 1]: Actualizar #estado-red con eventos 'online' / 'offline'
+  }
+
+  function obtenerUsoAlmacenamiento() {
+    // TODO [Módulo 1]: navigator.storage.estimate() -> { usadoMB, cuotaMB, porcentaje } (ceros si no existe)
+    return Promise.resolve({ usadoMB: 0, cuotaMB: 0, porcentaje: 0 });
+  }
+
   global.InstallHelper = {
     esIOS: esIOS,
     estaEnModoStandalone: estaEnModoStandalone,
     inicializarInstalabilidad: inicializarInstalabilidad,
-    registrarServiceWorker: registrarServiceWorker
+    registrarServiceWorker: registrarServiceWorker,
+    inicializarIndicadorRed: inicializarIndicadorRed,
+    obtenerUsoAlmacenamiento: obtenerUsoAlmacenamiento
   };
 })(window);

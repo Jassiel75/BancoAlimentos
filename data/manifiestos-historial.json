@@ -47,7 +47,6 @@
       ],
       "observacionesRecoleccion": "Entrega ordenada en andén 2 con sello intacto.",
       "evidenciaFotoBase64": "",
-      "estadoBorrador": "cerrado",
       "estatusSync": "sincronizado"
     },
     {
@@ -96,7 +95,6 @@
       ],
       "observacionesRecoleccion": "Se verificó acceso con guardia de andén.",
       "evidenciaFotoBase64": "",
-      "estadoBorrador": "cerrado",
       "estatusSync": "sincronizado"
     }
   ]

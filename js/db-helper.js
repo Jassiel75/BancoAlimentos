@@ -10,8 +10,12 @@
  * OBJECT STORES OBLIGATORIOS (ver BAM_CONFIG.DB.STORES):
  *   1. cadenas_tiendas      (keyPath: 'idSucursal')
  *   2. categorias_alimento  (keyPath: 'idCategoria')
- *   3. outbox_donaciones    (keyPath: 'folioDonacion', índices: estatusSync, idSucursal, estadoBorrador)
+ *   3. outbox_donaciones    (keyPath: 'folioDonacion', índices: estatusSync, idSucursal)
+ *                           estatusSync: 'en_carga' | 'pendiente' | 'sincronizado'
  *   4. bitacora_acopio      (keyPath: 'idRegistro', autoIncrement: true, índice: folioDonacion)
+ *
+ * IMPORTANTE: este archivo también se carga dentro de sw.js con importScripts().
+ * PROHIBIDO usar window, document o cualquier API del DOM aquí.
  */
 (function (global) {
   'use strict';
@@ -32,6 +36,11 @@
 
   function obtenerPorClave(storeName, key) {
     return Promise.reject(new Error('TODO [Módulo 2]: Implementar obtenerPorClave(' + storeName + ', ' + key + ')'));
+  }
+
+  function obtenerPorIndice(storeName, indexName, valor) {
+    // TODO [Módulo 2]: index.getAll(valor) -> Promise<Array>
+    return Promise.reject(new Error('TODO [Módulo 2]: Implementar obtenerPorIndice(' + storeName + ', ' + indexName + ')'));
   }
 
   function guardarBorradorManifiesto(manifiesto) {
@@ -80,6 +89,7 @@
     guardarCatalogoMasivo: guardarCatalogoMasivo,
     obtenerTodos: obtenerTodos,
     obtenerPorClave: obtenerPorClave,
+    obtenerPorIndice: obtenerPorIndice,
     guardarBorradorManifiesto: guardarBorradorManifiesto,
     agregarLoteAManifiesto: agregarLoteAManifiesto,
     eliminarLoteDeManifiesto: eliminarLoteDeManifiesto,
@@ -89,4 +99,4 @@
     fusionarHistorialRemoto: fusionarHistorialRemoto,
     obtenerEstadisticasDB: obtenerEstadisticasDB
   };
-})(window);
+})(self);
