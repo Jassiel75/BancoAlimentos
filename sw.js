@@ -30,7 +30,7 @@ importScripts('./js/config.js', './js/db-helper.js', './js/sync-helper.js');
    incrementar VERSION_CACHE para que los teléfonos descarguen la versión nueva.
 */
 
-var VERSION_CACHE = 'v1';
+var VERSION_CACHE = 'v2';
 var CACHE_SHELL = 'bam-shell-' + VERSION_CACHE;
 var CACHE_CATALOGOS = 'bam-catalogos-' + VERSION_CACHE;
 var CACHE_MANIFIESTOS = 'bam-manifiestos-' + VERSION_CACHE;
@@ -82,6 +82,12 @@ function esHistorialManifiestos(url) {
 // Pide a la red saltándose la caché HTTP del navegador (evita guardar versiones viejas).
 function pedirSinCacheHTTP(url) {
   return fetch(new Request(url, { cache: 'reload' }));
+}
+
+// Pide a la red revalidando con el servidor (GitHub Pages manda max-age=600: sin esto
+// el navegador podría devolver su propia copia HTTP y no sería un Network First real).
+function pedirRevalidando(request) {
+  return fetch(request, { cache: 'no-cache' });
 }
 
 // Copia la respuesta agregando la cabecera x-sw-timestamp y la guarda en la caché.
@@ -147,7 +153,13 @@ function cacheFirst(request) {
           if (esNavegacion) {
             return cache.match('./index.html');
           }
-          throw error;
+          // Sin red: último intento ignorando la query (?v=2, ?utm=...).
+          return cache.match(request, { ignoreSearch: true }).then(function (sinQuery) {
+            if (sinQuery) {
+              return sinQuery;
+            }
+            throw error;
+          });
         });
     });
   });
@@ -160,7 +172,7 @@ function cacheFirstConTTL(request) {
       if (enCache && !estaExpirada(enCache)) {
         return enCache;
       }
-      return fetch(request)
+      return pedirRevalidando(request)
         .then(function (respuesta) {
           if (!respuesta.ok) {
             return enCache || respuesta;
@@ -182,7 +194,7 @@ function cacheFirstConTTL(request) {
 // Historial de manifiestos: Network First con fallback a caché + FIFO 30.
 function networkFirstConFIFO(request) {
   return caches.open(CACHE_MANIFIESTOS).then(function (cache) {
-    return fetch(request)
+    return pedirRevalidando(request)
       .then(function (respuesta) {
         if (!respuesta.ok) {
           throw new Error('HTTP ' + respuesta.status);
