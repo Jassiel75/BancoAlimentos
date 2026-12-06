@@ -14,6 +14,9 @@ Si una IA propone algo que contradice este archivo, **está mal** y se rechaza e
 7. **No cambies los nombres** de funciones, objetos globales, IDs del HTML ni campos de datos de este archivo. Puedes AGREGAR funciones internas, no renombrar las públicas.
 8. `js/config.js` es compartido: **nadie hardcodea** nombres de stores, URLs, tag de sync ni umbrales. Siempre `BAM_CONFIG.*`.
 9. Comentarios y textos de la interfaz **en español**.
+10. VS Code a veces sugiere *"This may be converted to an async function"*: **IGNÓRALO siempre**. No aceptes ese Quick Fix.
+11. Todos los botones del HTML son `type="button"` (no envían formularios ni recargan la página): escucha `click`, no `submit`.
+12. **Si cambias algo y lo subes a GitHub Pages, sube `VERSION_CACHE` en `sw.js`** (`v1` → `v2`…); si no, el teléfono sigue usando la versión vieja. En la compu: DevTools → Application → Service Workers → *Update on reload*.
 
 ## 2. Dueños de archivos
 
@@ -152,4 +155,11 @@ Convención: vistas y modales se ocultan con el atributo `hidden` (mostrar = `el
 | Guía iOS | `#modal-guia-ios`, `#btn-cerrar-guia-ios` |
 | Avisos | `#toast` |
 
-Clases del semáforo (CSS del Módulo 1, las usa el Módulo 4): `.semaforo-verde`, `.semaforo-naranja`, `.semaforo-rojo`.
+**Estado inicial:** visibles solo `#vista-recoleccion` y `#form-inicio`. Empiezan con `hidden`: las otras 3 vistas, `#panel-ubicacion`, `#form-lote`, `#panel-borrador`, `#grupo-*`, `#aviso-foto-obligatoria`, `#preview-foto`, botones de instalación, modales y `#toast`. La pestaña activa de la navegación lleva `aria-current="page"`.
+
+Clases CSS listas para usar (Módulo 1 las define; NO crees estilos nuevos en JS):
+- Semáforo: `.semaforo` + `.semaforo-verde` | `.semaforo-naranja` | `.semaforo-rojo`
+- Estatus de manifiesto: `.chip` + `.chip-en_carga` | `.chip-pendiente` | `.chip-sincronizado`
+- Listas: `<li class="lote">` o `<li class="item-lista">`; lista vacía: `<li class="vacio">`
+- Barras del tablero: `<div class="barra"><div class="barra-relleno" style="width:40%"></div></div>`
+- Toast: `#toast` + `.toast-ok` | `.toast-error`. Botones: `.btn` + `.btn-primario` | `.btn-secundario` | `.btn-peligro` | `.btn-chico`

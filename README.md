@@ -65,6 +65,31 @@ BancoAlimentos/
 ## Documentación Técnica (A completar por el equipo al cerrar cada módulo)
 
 - [ ] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2*
-- [ ] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1*
+- [x] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1* (ver abajo)
 - [ ] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3*
 - [ ] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
+
+---
+
+## Estrategias de Caché (`sw.js`) — Módulo 1
+
+| Recurso | Caché | Estrategia | Detalle |
+| --- | --- | --- | --- |
+| App Shell: `index.html`, `css/`, `icons/`, los 9 `js/`, `manifest.json` | `bam-shell-vN` | **Cache First** | Precacheado en `install` (con `cache: 'reload'` para no copiar versiones viejas de la caché HTTP). Una navegación sin red ni copia devuelve `index.html`. |
+| `data/cadenas.json`, `data/categorias.json`, `data/recolectores.json` | `bam-catalogos-vN` | **Cache First con TTL 24h** | Cada copia se guarda con la cabecera propia **`x-sw-timestamp`** (`Date.now()`). Si `Date.now() - x-sw-timestamp > 24h` se pide a la red; si no hay red se entrega la copia vieja. También se precachean en `install`. |
+| `data/manifiestos*` (historial consolidado) | `bam-manifiestos-vN` | **Network First + fallback** | Siempre intenta la red primero (dato fresco para coordinación). Si falla, entrega la última copia; si no hay copia, responde JSON vacío con `503`. |
+| `POST` de sincronización y otros orígenes | — | Sin intervenir | El SW no toca peticiones que no son `GET` ni de otro dominio. |
+
+**Gestión de cuota con expulsión FIFO:** después de cada respuesta guardada en `bam-manifiestos-vN`, `limitarCacheFIFO()` revisa `cache.keys()` (que vienen en orden de inserción; un `cache.put` sobre una URL existente la mueve al final) y borra las más antiguas hasta dejar **30** (`BAM_CONFIG.RULES.MAX_MANIFIESTOS_CACHE`). El uso real de almacenamiento se consulta con `navigator.storage.estimate()` (`InstallHelper.obtenerUsoAlmacenamiento()`).
+
+**Ciclo de vida:** `install` → precache + `skipWaiting()`; `activate` → borra las cachés `bam-*` que no sean de la versión actual + `clients.claim()`.
+
+> **Al subir cambios a GitHub Pages hay que incrementar `VERSION_CACHE` en `sw.js`**; si no, los teléfonos siguen mostrando la versión cacheada. En la compu, durante el desarrollo: DevTools → Application → Service Workers → marcar *Update on reload*.
+
+## Instalabilidad
+
+- **Android / Chrome:** se captura `beforeinstallprompt`, se guarda el evento y se muestra el botón **Instalar** (`#btn-instalar`).
+- **iOS / Safari:** no existe ese evento; se detecta iPhone/iPad (incluido iPadOS que se reporta como `MacIntel` con pantalla táctil) y se muestra una guía visual: *Compartir → Agregar a inicio*. Se incluyen `apple-touch-icon` (180×180) y las metas `apple-mobile-web-app-*`.
+- Si la app ya corre en modo `standalone`, no se ofrece instalar.
+- `manifest.json`: `display: standalone`, `start_url: ./index.html`, `scope: ./`, iconos PNG exactos de 192×192 y 512×512 (`any` y `maskable`).
+
