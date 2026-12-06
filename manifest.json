@@ -1,11 +1,41 @@
 {
-  "name": "BancoAlimentos Morelos",
+  "id": "./index.html",
+  "name": "BancoAlimentos Morelos – Recolección y Mermas",
   "short_name": "BancoAlimentos",
-  "description": "TODO [Módulo 1]: Completar descripción, colores de tema e iconos PNG exactos 192x192 y 512x512.",
+  "description": "Trazabilidad offline de recolección de alimentos perecederos en andenes de carga: semáforo de caducidad, control de mermas, evidencia fotográfica y sincronización en segundo plano.",
+  "lang": "es-MX",
+  "dir": "ltr",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1310",
-  "theme_color": "#16a34a",
-  "icons": []
+  "orientation": "portrait",
+  "background_color": "#0a0f0d",
+  "theme_color": "#0a0f0d",
+  "categories": ["productivity", "utilities", "food"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
 }

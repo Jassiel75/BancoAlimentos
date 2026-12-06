@@ -4,22 +4,299 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>BancoAlimentos Morelos | PWA</title>
+  <meta name="description" content="Trazabilidad offline de recolección de alimentos perecederos y control de mermas en andenes de carga." />
 
-  <!-- TODO [Módulo 1]: Agregar meta theme-color, manifest.json (./manifest.json)
-       y etiquetas de compatibilidad explícita iOS/Safari (apple-touch-icon, apple-mobile-web-app-capable) -->
+  <!-- PWA: manifiesto y color de tema (Módulo 1) -->
   <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0a0f0d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <!-- Compatibilidad explícita iOS / Safari -->
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BancoAlimentos" />
+
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="stylesheet" href="./css/styles.css" />
 </head>
 <body>
-  <!-- TODO [Módulo 1]: Construir App Shell mobile-first de alto contraste (andenes con poca luz):
-       - Header con estado de red (En línea / Offline) y botones de instalación (Android + guía manual iOS)
-       - Barra de estado Outbox (pendientes por sincronizar)
-       - Vistas: 1) Recolección en Andén, 2) Manifiestos/Outbox, 3) Tablero de Acopio, 4) Catálogos/Sistema
-       - Modales de Pre-Permiso ético (GPS y Cámara), visor <video autoplay playsinline muted> + <canvas> oculto y guía iOS -->
-  <main class="app-shell">
-    <h1>BancoAlimentos Morelos – Esqueleto Base PWA</h1>
-    <p>Proyecto dividido en 4 módulos. Consulta el README.md y los Issues asignados en GitHub.</p>
+  <!-- =====================================================================
+       APP SHELL (Módulo 1). Los IDs son CONTRATO (ver AGENTS.md, sección 6).
+       Estado inicial: solo #vista-recoleccion y #form-inicio visibles;
+       el resto de vistas, paneles y modales empiezan con el atributo hidden.
+       ===================================================================== -->
+
+  <header class="app-header">
+    <div class="marca">
+      <img src="./icons/icon-192.png" alt="" width="36" height="36" class="marca-logo" />
+      <div>
+        <h1 class="marca-titulo">BancoAlimentos Morelos</h1>
+        <p class="marca-sub">Recolección y control de mermas</p>
+      </div>
+    </div>
+    <div class="header-acciones">
+      <span id="estado-red" class="pill" role="status" aria-live="polite">Verificando…</span>
+      <span id="badge-pendientes" class="badge" title="Manifiestos pendientes por sincronizar"
+            aria-label="Manifiestos pendientes por sincronizar">0</span>
+      <button type="button" id="btn-instalar" class="btn btn-chico btn-primario" hidden>Instalar</button>
+      <button type="button" id="btn-guia-ios" class="btn btn-chico btn-secundario" hidden>Instalar en iPhone</button>
+    </div>
+  </header>
+
+  <main class="app-shell" id="contenido">
+
+    <!-- =================== VISTA 1: Recolección en Andén =================== -->
+    <section id="vista-recoleccion" class="vista" aria-labelledby="titulo-recoleccion">
+      <h2 id="titulo-recoleccion" class="vista-titulo">Recolección en andén</h2>
+
+      <form id="form-inicio" class="card" novalidate>
+        <h3 class="card-titulo"><span class="paso">1</span> Iniciar recolección</h3>
+        <label for="sel-sucursal">Sucursal / cadena comercial</label>
+        <select id="sel-sucursal" required>
+          <option value="">Cargando sucursales…</option>
+        </select>
+
+        <label for="sel-recolector">Recolector</label>
+        <select id="sel-recolector" required>
+          <option value="">Cargando recolectores…</option>
+        </select>
+
+        <button type="button" id="btn-iniciar-recoleccion" class="btn btn-primario btn-bloque">
+          Llegué al andén: iniciar
+        </button>
+        <p class="ayuda">Al iniciar se validará tu llegada al andén con GPS. Antes te explicaremos para qué y podrás elegir.</p>
+      </form>
+
+      <section id="panel-ubicacion" class="card" aria-labelledby="titulo-ubicacion" hidden>
+        <h3 id="titulo-ubicacion" class="card-titulo">Validación de ubicación</h3>
+        <p id="txt-resultado-gps" class="resultado-gps" role="status" aria-live="polite">—</p>
+
+        <div id="grupo-justificacion" class="grupo" hidden>
+          <label for="inp-justificacion">Justificación (estás a más de 150 m del andén)</label>
+          <textarea id="inp-justificacion" rows="3" maxlength="300"
+                    placeholder="Ej. El andén de carga está en la calle trasera"></textarea>
+        </div>
+
+        <div id="grupo-folio-proveedor" class="grupo" hidden>
+          <label for="inp-folio-proveedor">Folio físico de acceso de proveedores (Plan B)</label>
+          <input type="text" id="inp-folio-proveedor" maxlength="40" autocomplete="off"
+                 autocapitalize="characters" placeholder="Ej. PROV-TMX-4491" />
+        </div>
+      </section>
+
+      <form id="form-lote" class="card" novalidate hidden>
+        <h3 class="card-titulo"><span class="paso">2</span> Capturar lote</h3>
+
+        <label for="sel-categoria">Categoría</label>
+        <select id="sel-categoria" required>
+          <option value="">Cargando categorías…</option>
+        </select>
+
+        <label for="inp-descripcion">Descripción del producto</label>
+        <input type="text" id="inp-descripcion" maxlength="120" autocomplete="off"
+               placeholder="Ej. Yogurt bebible natural 1L" required />
+
+        <div class="fila-2">
+          <div>
+            <label for="inp-cajas">Cajas</label>
+            <input type="number" id="inp-cajas" inputmode="numeric" min="1" step="1" placeholder="0" required />
+          </div>
+          <div>
+            <label for="inp-caducidad">Fecha de caducidad</label>
+            <input type="date" id="inp-caducidad" required />
+          </div>
+        </div>
+
+        <div class="fila-2">
+          <div>
+            <label for="inp-peso-bruto">Peso bruto (kg)</label>
+            <input type="number" id="inp-peso-bruto" inputmode="decimal" min="0" step="0.01" placeholder="0.00" required />
+          </div>
+          <div>
+            <label for="inp-peso-merma">Peso merma (kg)</label>
+            <input type="number" id="inp-peso-merma" inputmode="decimal" min="0" step="0.01" placeholder="0.00" value="0" />
+          </div>
+        </div>
+
+        <div id="grupo-cadena-frio" class="grupo grupo-frio" hidden>
+          <label class="check">
+            <input type="checkbox" id="chk-cadena-frio" />
+            <span>Confirmo que la unidad mantiene la <strong>temperatura de refrigeración</strong> durante el transporte (cadena de frío).</span>
+          </label>
+        </div>
+
+        <div class="preview-lote" aria-live="polite">
+          <span id="semaforo-lote" class="semaforo">Sin fecha</span>
+          <span class="preview-neto">Neto aprovechable: <strong id="txt-peso-neto">0.00 kg</strong></span>
+        </div>
+
+        <button type="button" id="btn-agregar-lote" class="btn btn-primario btn-bloque">Agregar lote</button>
+      </form>
+
+      <section id="panel-borrador" class="card" aria-labelledby="titulo-borrador" hidden>
+        <h3 id="titulo-borrador" class="card-titulo">
+          <span class="paso">3</span> Manifiesto <span id="txt-folio-actual" class="folio"></span>
+        </h3>
+
+        <ul id="lista-lotes" class="lista" aria-label="Lotes capturados"></ul>
+        <div id="resumen-manifiesto" class="resumen" aria-live="polite"></div>
+
+        <label for="inp-observaciones">Observaciones de la recolección</label>
+        <textarea id="inp-observaciones" rows="3" maxlength="500"
+                  placeholder="Ej. Entrega ordenada en andén 2 con sello intacto"></textarea>
+
+        <p id="aviso-foto-obligatoria" class="aviso aviso-alerta" role="alert" hidden></p>
+        <button type="button" id="btn-tomar-foto" class="btn btn-secundario btn-bloque">Tomar foto de evidencia</button>
+        <img id="preview-foto" class="preview-foto" alt="Evidencia fotográfica capturada" hidden />
+
+        <button type="button" id="btn-cerrar-manifiesto" class="btn btn-primario btn-bloque btn-grande">
+          Cerrar y Firmar Manifiesto
+        </button>
+        <button type="button" id="btn-descartar-borrador" class="btn btn-peligro btn-bloque">Descartar borrador</button>
+      </section>
+    </section>
+
+    <!-- =================== VISTA 2: Manifiestos / Outbox =================== -->
+    <section id="vista-outbox" class="vista" aria-labelledby="titulo-outbox" hidden>
+      <div class="vista-encabezado">
+        <h2 id="titulo-outbox" class="vista-titulo">Manifiestos</h2>
+        <button type="button" id="btn-sincronizar-ahora" class="btn btn-chico btn-secundario">Sincronizar ahora</button>
+      </div>
+      <ul id="lista-outbox" class="lista" aria-label="Manifiestos locales y sincronizados">
+        <li class="vacio">Aún no hay manifiestos.</li>
+      </ul>
+    </section>
+
+    <!-- =================== VISTA 3: Tablero de Acopio =================== -->
+    <section id="vista-tablero" class="vista" aria-labelledby="titulo-tablero" hidden>
+      <h2 id="titulo-tablero" class="vista-titulo">Tablero de acopio</h2>
+
+      <div class="kpis">
+        <div class="kpi"><span class="kpi-etiqueta">Kg brutos</span><span id="kpi-bruto" class="kpi-valor">0</span></div>
+        <div class="kpi"><span class="kpi-etiqueta">Kg aprovechables</span><span id="kpi-neto" class="kpi-valor">0</span></div>
+        <div class="kpi"><span class="kpi-etiqueta">Kg merma</span><span id="kpi-merma" class="kpi-valor">0</span></div>
+        <div class="kpi"><span class="kpi-etiqueta">Aprovechamiento</span><span id="kpi-aprovechamiento" class="kpi-valor">0%</span></div>
+        <div class="kpi kpi-ancho"><span class="kpi-etiqueta">Despensas equitativas estimadas</span><span id="kpi-despensas" class="kpi-valor">0</span></div>
+      </div>
+
+      <section class="card">
+        <h3 class="card-titulo">Distribución por categoría</h3>
+        <div id="tablero-categorias" class="barras"></div>
+      </section>
+
+      <section class="card">
+        <h3 class="card-titulo">Consumo inmediato (0 a 2 días)</h3>
+        <ul id="lista-urgentes" class="lista"></ul>
+      </section>
+
+      <section class="card">
+        <h3 class="card-titulo">Bitácora de auditoría</h3>
+        <ul id="lista-bitacora" class="lista lista-compacta"></ul>
+      </section>
+    </section>
+
+    <!-- =================== VISTA 4: Sistema / Catálogos =================== -->
+    <section id="vista-sistema" class="vista" aria-labelledby="titulo-sistema" hidden>
+      <h2 id="titulo-sistema" class="vista-titulo">Sistema</h2>
+      <dl class="card info-sistema">
+        <dt>Service Worker</dt><dd id="info-sw">—</dd>
+        <dt>Almacenamiento</dt><dd id="info-almacenamiento">—</dd>
+        <dt>Base de datos local</dt><dd id="info-db">—</dd>
+        <dt>Plataforma</dt><dd id="info-plataforma">—</dd>
+      </dl>
+    </section>
   </main>
+
+  <!-- =================== Navegación inferior (mobile-first) =================== -->
+  <nav class="nav-inferior" aria-label="Secciones">
+    <button type="button" data-vista="recoleccion" aria-controls="vista-recoleccion" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h13l5 5v5h-2a3 3 0 0 1-6 0H9a3 3 0 0 1-6 0H1V9a2 2 0 0 1 2-2zm13 2v3h4l-3-3zM6 16a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm10 0a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>
+      <span>Recolección</span>
+    </button>
+    <button type="button" data-vista="outbox" aria-controls="vista-outbox">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v9h4l1 2h4l1-2h4V5H5zm2 2h10v2H7V7zm0 3h10v2H7v-2z"/></svg>
+      <span>Manifiestos</span>
+    </button>
+    <button type="button" data-vista="tablero" aria-controls="vista-tablero">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21V10h4v11H3zm7 0V3h4v18h-4zm7 0v-7h4v7h-4z"/></svg>
+      <span>Tablero</span>
+    </button>
+    <button type="button" data-vista="sistema" aria-controls="vista-sistema">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+      <span>Sistema</span>
+    </button>
+  </nav>
+
+  <!-- =================== Modal: Pre-Permiso GPS =================== -->
+  <div id="modal-prepermiso-gps" class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-pp-gps" hidden>
+    <div class="modal-card">
+      <h2 id="titulo-pp-gps">¿Podemos usar tu ubicación?</h2>
+      <p>La usamos <strong>una sola vez</strong>, al iniciar la recolección, para comprobar que la unidad llegó al andén de la tienda programada (radio de 150 m).</p>
+      <ul class="lista-puntos">
+        <li>No rastreamos tu ruta ni guardamos tu ubicación después.</li>
+        <li>Si dices que no o no hay señal (andén subterráneo), capturarás el <strong>folio de acceso de proveedores</strong>.</li>
+      </ul>
+      <div class="modal-acciones">
+        <button type="button" id="btn-gps-cancelar" class="btn btn-secundario">Ahora no</button>
+        <button type="button" id="btn-gps-permitir" class="btn btn-primario">Permitir ubicación</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== Modal: Pre-Permiso Cámara =================== -->
+  <div id="modal-prepermiso-camara" class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-pp-camara" hidden>
+    <div class="modal-card">
+      <h2 id="titulo-pp-camara">¿Podemos usar la cámara?</h2>
+      <p>Tomaremos <strong>una foto de evidencia</strong> de la merma o de la entrega sin donación para la auditoría de esta tienda.</p>
+      <ul class="lista-puntos">
+        <li>La cámara se apaga en cuanto tomas la foto.</li>
+        <li>La imagen se reduce a 800 px y solo se guarda en este manifiesto.</li>
+      </ul>
+      <div class="modal-acciones">
+        <button type="button" id="btn-camara-cancelar" class="btn btn-secundario">Ahora no</button>
+        <button type="button" id="btn-camara-permitir" class="btn btn-primario">Abrir cámara</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== Modal: Visor de cámara =================== -->
+  <div id="modal-camara" class="modal modal-camara" role="dialog" aria-modal="true" aria-label="Cámara de evidencia" hidden>
+    <div class="modal-card camara-card">
+      <video id="video-camara" class="video-camara" autoplay playsinline muted></video>
+      <canvas id="canvas-captura" hidden></canvas>
+      <input type="file" id="inp-foto-fallback" accept="image/*" capture="environment" hidden />
+      <div class="modal-acciones">
+        <button type="button" id="btn-cerrar-camara" class="btn btn-secundario">Cancelar</button>
+        <button type="button" id="btn-capturar" class="btn btn-primario">Capturar foto</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== Modal: Guía de instalación iOS =================== -->
+  <div id="modal-guia-ios" class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-guia-ios" hidden>
+    <div class="modal-card">
+      <h2 id="titulo-guia-ios">Instalar en iPhone / iPad</h2>
+      <p>En iOS la instalación es manual. Abre esta página en <strong>Safari</strong> y sigue estos pasos:</p>
+      <ol class="pasos-ios">
+        <li>
+          Toca el botón <strong>Compartir</strong>
+          <svg class="icono-inline" viewBox="0 0 24 24" aria-label="icono Compartir"><path d="M12 2l4 4-1.4 1.4L13 5.8V15h-2V5.8L9.4 7.4 8 6l4-4zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1z"/></svg>
+          en la barra de Safari.
+        </li>
+        <li>Desliza y elige <strong>“Agregar a inicio”</strong>.</li>
+        <li>Toca <strong>“Agregar”</strong>. La app aparecerá en tu pantalla de inicio y funcionará sin conexión.</li>
+      </ol>
+      <div class="modal-acciones">
+        <button type="button" id="btn-cerrar-guia-ios" class="btn btn-primario">Entendido</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== Avisos (toast) =================== -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><p class="aviso aviso-alerta">Esta aplicación necesita JavaScript activado.</p></noscript>
 
   <!-- Carga modular ordenada (100% Vanilla JS, CERO async/await, rutas relativas ./) -->
   <script src="./js/config.js"></script>
