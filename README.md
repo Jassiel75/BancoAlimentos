@@ -64,7 +64,28 @@ BancoAlimentos/
 
 ## Documentación Técnica (A completar por el equipo al cerrar cada módulo)
 
-- [ ] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2*
+- [x] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2*
 - [ ] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1*
 - [ ] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3*
 - [ ] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
+
+### Esquema de Object Stores (IndexedDB)
+
+`BancoAlimentosMorelosDB` (versión 1) se abre desde la página y el service worker con la misma configuración.
+
+| Object store | Clave primaria | Índices |
+| --- | --- | --- |
+| `cadenas_tiendas` | `idSucursal` | `nombreCadena` |
+| `categorias_alimento` | `idCategoria` | `nombreCategoria` |
+| `outbox_donaciones` | `folioDonacion` | `estatusSync`, `idSucursal` |
+| `bitacora_acopio` | `idRegistro` (autoincremental) | `folioDonacion` |
+
+```text
+en_carga ── cierre del manifiesto ──▶ pendiente ── confirmación de envío ──▶ sincronizado
+```
+
+- **En carga.** Se guarda el borrador local y se pueden agregar o eliminar lotes.
+- **Pendiente.** El cierre congela el manifiesto y lo deja en la cola de envío.
+- **Sincronizado.** El manifiesto queda inmutable. La confirmación de envío y su entrada en bitácora se guardan en una sola transacción. Si se repite la confirmación, se devuelve `{ actualizado: false }` y se conserva la entrada original.
+
+Las escrituras se confirman cuando termina la transacción. La importación de historial remoto inserta únicamente folios nuevos y conserva los manifiestos locales.
