@@ -30,7 +30,7 @@ importScripts('./js/config.js', './js/db-helper.js', './js/sync-helper.js');
    incrementar VERSION_CACHE para que los teléfonos descarguen la versión nueva.
 */
 
-var VERSION_CACHE = 'v3';
+var VERSION_CACHE = 'v4';
 var CACHE_SHELL = 'bam-shell-' + VERSION_CACHE;
 var CACHE_CATALOGOS = 'bam-catalogos-' + VERSION_CACHE;
 var CACHE_MANIFIESTOS = 'bam-manifiestos-' + VERSION_CACHE;
@@ -309,15 +309,56 @@ self.addEventListener('fetch', function (event) {
 /* ============================================================================
    SECCIÓN MÓDULO 3 (Integrante 3): Background Sync API y postMessage
    ============================================================================
-   TODO [Módulo 3]:
-   - Escuchar evento 'sync' para el tag 'sync-outbox-donaciones'.
-   - event.waitUntil(SyncHelper.procesarOutbox('sync')) (usa DBHelper, ya importado arriba).
-   - Si hubo fallidos, rechazar la Promise para que el navegador reintente el sync.
-   - Notificar a los clientes abiertos con self.clients.matchAll() + client.postMessage().
+   El evento 'sync' delega el envío a SyncHelper.procesarOutbox('sync') (la única
+   función que envía). Si quedan folios fallidos se rechaza la Promise para que
+   el navegador programe un reintento. Los clientes reciben SYNC_COMPLETE o
+   SYNC_ERROR mediante postMessage para refrescar la interfaz.
 */
 
+function notificarClientes(mensaje) {
+  return self.clients.matchAll({ includeUncontrolled: true, type: 'window' })
+    .then(function (clientes) {
+      clientes.forEach(function (cliente) {
+        cliente.postMessage(mensaje);
+      });
+    });
+}
+
 self.addEventListener('sync', function (event) {
-  if (event.tag === 'sync-outbox-donaciones') {
-    event.waitUntil(Promise.resolve());
+  if (event.tag !== BAM_CONFIG.SYNC_TAG) {
+    return;
   }
+
+  var notificado = false;
+
+  function notificar(mensaje) {
+    notificado = true;
+    return notificarClientes(mensaje);
+  }
+
+  event.waitUntil(
+    SyncHelper.procesarOutbox('sync').then(function (resultado) {
+      return notificar({
+        tipo: 'SYNC_COMPLETE',
+        origen: 'sync',
+        sincronizados: resultado.sincronizados,
+        fallidos: resultado.fallidos
+      }).then(function () {
+        if (resultado.fallidos.length) {
+          throw new Error('Quedaron manifiestos pendientes: ' + resultado.fallidos.join(', '));
+        }
+      });
+    }).catch(function (error) {
+      var aviso = notificado
+        ? Promise.resolve()
+        : notificar({
+          tipo: 'SYNC_ERROR',
+          origen: 'sync',
+          error: error && error.message ? error.message : String(error)
+        });
+      return aviso.then(function () {
+        throw error; // el navegador reintenta el sync
+      });
+    })
+  );
 });
