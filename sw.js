@@ -30,7 +30,7 @@ importScripts('./js/config.js', './js/db-helper.js', './js/sync-helper.js');
    incrementar VERSION_CACHE para que los teléfonos descarguen la versión nueva.
 */
 
-var VERSION_CACHE = 'v5';
+var VERSION_CACHE = 'v6';
 var CACHE_SHELL = 'bam-shell-' + VERSION_CACHE;
 var CACHE_CATALOGOS = 'bam-catalogos-' + VERSION_CACHE;
 var CACHE_MANIFIESTOS = 'bam-manifiestos-' + VERSION_CACHE;
@@ -243,6 +243,23 @@ function precachearCatalogos() {
   });
 }
 
+// Primera copia del historial: así funciona sin red aunque la app se abra
+// en Modo Avión justo después de instalarla (luego sigue siendo Network First).
+function precachearHistorial() {
+  return caches.open(CACHE_MANIFIESTOS).then(function (cache) {
+    var request = new Request(urlAbsoluta(BAM_CONFIG.URLS.MANIFIESTOS_HISTORIAL));
+    return pedirSinCacheHTTP(request.url)
+      .then(function (respuesta) {
+        if (respuesta.ok) {
+          return guardarConTimestamp(cache, request, respuesta);
+        }
+      })
+      .catch(function () {
+        // No bloquea la instalación.
+      });
+  });
+}
+
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_SHELL)
@@ -257,6 +274,7 @@ self.addEventListener('install', function (event) {
         }));
       })
       .then(precachearCatalogos)
+      .then(precachearHistorial)
       .then(function () {
         return self.skipWaiting(); // la versión nueva toma el control sin esperar
       })
