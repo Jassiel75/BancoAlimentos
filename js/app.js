@@ -791,6 +791,11 @@
 
     // Módulo 3: escucha de eventos de sincronización (sin pedir permisos).
     global.SyncHelper.inicializarSync();
+    // En Safari/iOS no hay Background Sync y el evento 'online' no se
+    // dispara si la app se abre ya con internet: sincronizar al abrir.
+    global.SyncHelper.programarSincronizacion().catch(function (error) {
+      console.warn('[BancoAlimentos] No se pudo programar la sincronización:', mensajeError(error));
+    });
     global.SyncHelper.suscribirEventosSync(refrescarUI);
 
     cargarCatalogos();
