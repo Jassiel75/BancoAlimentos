@@ -159,10 +159,11 @@
   }
 
   function guardarCatalogos(cadenas, categorias, recolectores) {
+    // Los recolectores NO van en IndexedDB: el esquema solo tiene 4 stores
+    // (ver BAM_CONFIG.DB.STORES); se sirven desde recolectores.json en caché.
     return Promise.all([
       global.DBHelper.guardarCatalogoMasivo(global.DBHelper.STORES.CADENAS, cadenas),
-      global.DBHelper.guardarCatalogoMasivo(global.DBHelper.STORES.CATEGORIAS, categorias),
-      global.DBHelper.guardarCatalogoMasivo(global.DBHelper.STORES.RECOLECTORES, recolectores)
+      global.DBHelper.guardarCatalogoMasivo(global.DBHelper.STORES.CATEGORIAS, categorias)
     ]).then(function () {
       catalogos.cadenas = cadenas;
       catalogos.categorias = categorias;
@@ -175,7 +176,9 @@
     return Promise.all([
       global.DBHelper.obtenerTodos(global.DBHelper.STORES.CADENAS),
       global.DBHelper.obtenerTodos(global.DBHelper.STORES.CATEGORIAS),
-      global.DBHelper.obtenerTodos(global.DBHelper.STORES.RECOLECTORES)
+      // Recolectores desde JSON (no existe store en IndexedDB): sin red
+      // también funciona porque el Service Worker lo tiene en caché.
+      fetchJSON(global.BAM_CONFIG.URLS.RECOLECTORES).then(function (j) { return j.recolectores || []; })
     ]).then(function (resultados) {
       if (resultados[0].length === 0 && resultados[1].length === 0 && resultados[2].length === 0) {
         throw new Error('Catálogos vacíos');
