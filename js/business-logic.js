@@ -187,9 +187,8 @@
     if (manifiesto.estatusSync !== 'en_carga') {
       return { ok: false, error: 'El manifiesto ya no está en carga', totales: null };
     }
-    if (!manifiesto.lotes || manifiesto.lotes.length === 0) {
-      return { ok: false, error: 'El manifiesto no tiene lotes', totales: null };
-    }
+    // RN-05: un manifiesto sin lotes (donación de 0 kg) SÍ se puede cerrar,
+    // pero con foto obligatoria; eso ya lo exige calcularTotalesManifiesto([]).
     // RN-01: ubicación validada, con justificación o folio según el caso.
     var ubicacion = manifiesto.validacionUbicacion;
     if (ubicacion === 'fuera_rango') {
