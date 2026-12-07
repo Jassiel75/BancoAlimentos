@@ -68,7 +68,7 @@ BancoAlimentos/
 - [x] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2* (ver abajo)
 - [x] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1* (ver abajo)
 - [x] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3* (ver abajo)
-- [ ] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
+- [x] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
 
 ---
 
@@ -156,6 +156,36 @@ El service worker escucha `event.tag === BAM_CONFIG.SYNC_TAG` y usa `event.waitU
 `app.js` se suscribe con `SyncHelper.suscribirEventosSync(cb)` y refresca el outbox al recibir `SYNC_COMPLETE`.
 
 > **Importante:** `sync-helper.js` se importa dentro de `sw.js` con `importScripts()`. Por eso no usa `window`/`document` en el nivel superior y conserva `})(self);`.
+
+---
+
+## Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio — Módulo 4
+
+`js/business-logic.js` concentra las reglas puras (sin DOM ni IndexedDB, probables en consola); `js/dashboard-helper.js` calcula y pinta el tablero; `js/app.js` orquesta los 4 módulos.
+
+### Las 7 reglas
+
+| Regla | Qué hace |
+| --- | --- |
+| **RN-01 — Validación de ubicación** | Al iniciar la recolección, `GeoHelper.validarPresenciaEnAnden()` clasifica la llegada: `en_anden` (accuracy ≤ 50 m y distancia ≤ 150 m), `fuera_rango` (distancia > 150 m, exige justificación) o `manual_anden` (Plan B: sin GPS o sin permiso, exige folio de acceso de proveedores). Al cerrar, el manifiesto sin su justificación o folio no se cierra. |
+| **RN-02 — Semáforo sanitario** | `evaluarCaducidad('YYYY-MM-DD')` compara solo fechas a medianoche local (nunca `new Date('2026-12-08')`, que es UTC): `< 0` días → `merma_descarte` (rojo), `0–2` días → `consumo_inmediato` (naranja), `≥ 3` días → `apto` (verde). |
+| **RN-03 — Pesos del lote** | `neto = bruto − merma`. Se bloquea `bruto ≤ 0`, `merma < 0` o `merma > bruto`. Un lote descartado se registra con `neto = 0`: no suma al aprovechable. |
+| **RN-04 — Cadena de frío** | Si la categoría tiene `requiereRefrigeracion: true` (lácteos y cárnicos), el recolector debe confirmar la temperatura de transporte; sin esa palomita el lote no se guarda. |
+| **RN-05 — Foto obligatoria** | La evidencia fotográfica es obligatoria si la merma supera el 15% del peso bruto (`BAM_CONFIG.RULES.MERMA_FOTO_THRESHOLD_RATIO`) o si la donación es de 0 kg. |
+| **RN-06 — Formato de la evidencia** | Antes de encolar, la foto debe ser `data:image/jpeg` (la cámara comprime a ≤ 800 px, calidad 0.7). |
+| **RN-07 — Estados del manifiesto** | `en_carga → pendiente → sincronizado`. Solo un manifiesto `en_carga` se puede editar o cerrar; uno `sincronizado` es inmutable. El cierre se valida en orden RN-07 → RN-01 → RN-05 → RN-06. |
+
+### Tablero de Acopio
+
+`DashboardHelper.calcularMetricasAcopio(manifiestos, categorias)` solo cuenta manifiestos `pendiente` y `sincronizado` (un borrador `en_carga` todavía no es acopio) y devuelve kg brutos, netos y merma, `% aprovechamiento = neto / bruto × 100`, kg netos y despensas por categoría (`Math.floor(neto / kgPorDespensa)`) y `lotesUrgentes` (lotes en `consumo_inmediato`, 0–2 días).
+
+**Despensas equitativas:** `despensasTotales` es el **mínimo** de despensas entre las categorías con producto. Una despensa lleva una parte de cada categoría, así que la categoría más escasa limita cuántas despensas completas se arman (ej.: 30 de lácteos, 28 de frutas, 31 de abarrotes y 15 de panadería → 15 despensas).
+
+`renderizarTablero(...)` llena los KPIs (`#kpi-bruto`, `#kpi-neto`, `#kpi-merma`, `#kpi-aprovechamiento`, `#kpi-despensas`), las barras por categoría (`#tablero-categorias`, con `<div class="barra">` y `width:%`), los urgentes (`#lista-urgentes`) y la bitácora de auditoría (`#lista-bitacora`, más reciente primero). Todo se construye con `textContent`, sin `innerHTML` con datos del usuario.
+
+### Integración (`app.js`)
+
+Al cargar (`DOMContentLoaded`): registra el Service Worker, la instalabilidad y el indicador de red, suscribe los eventos de sync y carga catálogos (`Promise.all` + respaldo a IndexedDB) e historial remoto. Si existe un manifiesto `en_carga`, lo reanuda (el brigadista pudo cerrar la app a media carga). El flujo es: iniciar recolección → validar GPS en andén → crear manifiesto → agregar lotes (con vista previa de semáforo y neto) → foto → cerrar → `SyncHelper.programarSincronizacion()`. GPS y cámara nunca se piden al cargar: solo aparece su tarjeta de Pre-Permiso cuando el usuario inicia la recolección o toma la foto. La navegación por `data-vista` refresca el Outbox (`OutboxView.refrescar()`), el Tablero y la vista Sistema al entrar a cada sección.
 
 ## Instalabilidad
 
