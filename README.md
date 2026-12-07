@@ -32,6 +32,7 @@ BancoAlimentos/
     ├── config.js               # Constantes y contratos compartidos (DB, URLs, reglas)
     ├── install-helper.js       # [Módulo 1] beforeinstallprompt, guía iOS y registro SW
     ├── db-helper.js            # [Módulo 2] IndexedDB Multi-Store y patrón Outbox
+    ├── outbox-view.js          # [Módulo 2] Vista de Manifiestos (estados del Outbox en pantalla)
     ├── geo-helper.js           # [Módulo 3] GPS ético (Pre-Permiso + RN-01 + Plan B)
     ├── camera-helper.js        # [Módulo 3] Cámara ética + compresión <canvas> (RN-06)
     ├── sync-helper.js          # [Módulo 3] Background Sync + respaldo online Safari/iOS
@@ -45,7 +46,7 @@ BancoAlimentos/
 | Integrante | Módulo | Archivos Asignados |
 | --- | --- | --- |
 | **Integrante 1** (@Jassiel75) | Arquitectura Base, Cache API e Instalabilidad | `index.html`, `css/styles.css`, `manifest.json`, `icons/`, `js/install-helper.js`, `sw.js` (Caché) |
-| **Integrante 2** (@Aldahir9812) | Motor de Persistencia (`IndexedDB` + Outbox Multi-Store) | `js/db-helper.js`, documentación de stores en `README.md` |
+| **Integrante 2** (@Aldahir9812) | Motor de Persistencia (`IndexedDB` + Outbox Multi-Store) | `js/db-helper.js`, `js/outbox-view.js`, documentación de stores en `README.md` |
 | **Integrante 3** (@IgnacioValera) | Sincronización en Segundo Plano y Módulos de Hardware | `js/geo-helper.js`, `js/camera-helper.js`, `js/sync-helper.js`, `sw.js` (Background Sync) |
 | **Integrante 4** (@jozefRS) | Lógica de Negocio, Clasificador de Perecederos y Tablero | `js/business-logic.js`, `js/dashboard-helper.js`, `js/app.js` |
 

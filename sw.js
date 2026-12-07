@@ -30,7 +30,7 @@ importScripts('./js/config.js', './js/db-helper.js', './js/sync-helper.js');
    incrementar VERSION_CACHE para que los teléfonos descarguen la versión nueva.
 */
 
-var VERSION_CACHE = 'v2';
+var VERSION_CACHE = 'v3';
 var CACHE_SHELL = 'bam-shell-' + VERSION_CACHE;
 var CACHE_CATALOGOS = 'bam-catalogos-' + VERSION_CACHE;
 var CACHE_MANIFIESTOS = 'bam-manifiestos-' + VERSION_CACHE;
@@ -48,6 +48,7 @@ var APP_SHELL = [
   './js/config.js',
   './js/install-helper.js',
   './js/db-helper.js',
+  './js/outbox-view.js',
   './js/geo-helper.js',
   './js/camera-helper.js',
   './js/sync-helper.js',

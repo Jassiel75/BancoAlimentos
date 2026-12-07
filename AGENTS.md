@@ -23,7 +23,7 @@ Si una IA propone algo que contradice este archivo, **está mal** y se rechaza e
 | Módulo | Integrante (GitHub) | Archivos que SOLO esa persona edita |
 | --- | --- | --- |
 | 1 – Arquitectura, Cache API e Instalabilidad | **@Jassiel75** | `index.html`, `css/styles.css`, `manifest.json`, `icons/`, `js/install-helper.js`, `sw.js` (sección Módulo 1: install/activate/fetch) |
-| 2 – IndexedDB + Outbox Multi-Store | **@Aldahir9812** | `js/db-helper.js`, sección "Esquema de Object Stores" del `README.md` |
+| 2 – IndexedDB + Outbox Multi-Store | **@Aldahir9812** | `js/db-helper.js`, `js/outbox-view.js`, sección "Esquema de Object Stores" del `README.md` |
 | 3 – Background Sync y Hardware | **@IgnacioValera** | `js/geo-helper.js`, `js/camera-helper.js`, `js/sync-helper.js`, `sw.js` (sección Módulo 3: evento `sync`) |
 | 4 – Reglas de negocio y Tablero | **@jozefRS** | `js/business-logic.js`, `js/dashboard-helper.js`, `js/app.js` |
 
@@ -103,6 +103,12 @@ Todas las funciones que dicen `Promise` deben devolver una Promise (nunca `undef
 - `fusionarHistorialRemoto(manifiestos)` → `Promise<number>` (solo inserta folios que no existen localmente)
 - `obtenerEstadisticasDB()` → `Promise<{ cadenas, categorias, enCarga, pendientes, sincronizados, bitacora }>` (con `Promise.all`)
 
+### Módulo 2 — `OutboxView` (`js/outbox-view.js`, solo página; solo LEE, no modifica datos)
+- `OutboxView.renderizarLista(manifiestos)` → pinta `#lista-outbox` (más reciente primero; `<li class="vacio">` si no hay)
+- `OutboxView.actualizarContador(numero)` → texto de `#badge-pendientes`
+- `OutboxView.refrescar()` → `Promise<{ total, pendientes }>`: lee `outbox_donaciones` con `DBHelper`, pinta lista y contador.
+  **`app.js` la llama:** al arrancar, después de cerrar un manifiesto y al recibir `SYNC_COMPLETE`.
+
 ### Módulo 3 — `GeoHelper`, `CameraHelper`, `SyncHelper`
 - `GeoHelper.calcularDistanciaMetros(lat1, lng1, lat2, lng2)` → `number` (Haversine)
 - `GeoHelper.solicitarPrePermisoGPS()` → `Promise<boolean>` (muestra `#modal-prepermiso-gps`)
@@ -146,7 +152,7 @@ Convención: vistas y modales se ocultan con el atributo `hidden` (mostrar = `el
 | Ubicación (RN-01) | `#panel-ubicacion`, `#txt-resultado-gps`, `#grupo-justificacion` (hidden) + `#inp-justificacion`, `#grupo-folio-proveedor` (hidden) + `#inp-folio-proveedor` |
 | Captura de lote | `#form-lote`, `#sel-categoria`, `#inp-descripcion`, `#inp-cajas`, `#inp-peso-bruto`, `#inp-peso-merma`, `#inp-caducidad` (`type="date"`), `#grupo-cadena-frio` (hidden) + `#chk-cadena-frio`, `#semaforo-lote`, `#txt-peso-neto`, `#btn-agregar-lote` |
 | Borrador | `#panel-borrador`, `#txt-folio-actual`, `#lista-lotes`, `#resumen-manifiesto`, `#inp-observaciones`, `#aviso-foto-obligatoria`, `#btn-tomar-foto`, `#preview-foto` (`<img>`), `#btn-cerrar-manifiesto` ("Cerrar y Firmar Manifiesto"), `#btn-descartar-borrador` |
-| Outbox | `#lista-outbox`, `#btn-sincronizar-ahora` |
+| Outbox | `#lista-outbox` |
 | Tablero | `#kpi-bruto`, `#kpi-neto`, `#kpi-merma`, `#kpi-aprovechamiento`, `#kpi-despensas`, `#tablero-categorias`, `#lista-urgentes`, `#lista-bitacora` |
 | Sistema | `#info-sw`, `#info-almacenamiento`, `#info-db`, `#info-plataforma` |
 | Modal GPS | `#modal-prepermiso-gps`, `#btn-gps-permitir`, `#btn-gps-cancelar` |
