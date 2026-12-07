@@ -3,6 +3,8 @@
 **Asignatura:** Desarrollo de Aplicaciones Web Progresivas (PWA)  
 **Modalidad:** Equipo de 4 Integrantes (Desarrollo Integral Offline-First)
 
+**Despliegue en vivo (GitHub Pages):** https://jassiel75.github.io/BancoAlimentos/
+
 ---
 
 ## Restricciones Arquitectónicas No Negociables
@@ -63,12 +65,11 @@ BancoAlimentos/
 
 ---
 
-## Documentación Técnica (A completar por el equipo al cerrar cada módulo)
+## Backend simulado (API REST)
 
-- [x] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2* (ver abajo)
-- [x] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1* (ver abajo)
-- [x] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3* (ver abajo)
-- [x] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
+- **Lectura:** los catálogos (`data/cadenas.json`, `data/categorias.json`, `data/recolectores.json`) y el historial consolidado (`data/manifiestos-historial.json`) se sirven como JSON estáticos desde GitHub Pages.
+- **Envío:** cada manifiesto pendiente se manda con `POST` a `https://jsonplaceholder.typicode.com/posts` (`BAM_CONFIG.URLS.SYNC_ENDPOINT`); con respuesta `2xx` se marca como `sincronizado`.
+- **Base de datos:** IndexedDB en el propio dispositivo (ver abajo). No hay login: el recolector se elige del catálogo `Recolectores` y queda registrado en cada manifiesto.
 
 ---
 
@@ -99,14 +100,14 @@ Las escrituras se confirman cuando termina la transacción. La importación de h
 
 | Recurso | Caché | Estrategia | Detalle |
 | --- | --- | --- | --- |
-| App Shell: `index.html`, `css/`, `icons/`, los 9 `js/`, `manifest.json` | `bam-shell-vN` | **Cache First** | Precacheado en `install` (con `cache: 'reload'` para no copiar versiones viejas de la caché HTTP). Una navegación sin red ni copia devuelve `index.html`. |
+| App Shell: `index.html`, `css/`, `icons/`, los 10 `js/`, `manifest.json` | `bam-shell-vN` | **Cache First** | Precacheado en `install` (con `cache: 'reload'` para no copiar versiones viejas de la caché HTTP). Una navegación sin red ni copia devuelve `index.html`. |
 | `data/cadenas.json`, `data/categorias.json`, `data/recolectores.json` | `bam-catalogos-vN` | **Cache First con TTL 24h** | Cada copia se guarda con la cabecera propia **`x-sw-timestamp`** (`Date.now()`). Si `Date.now() - x-sw-timestamp > 24h` se pide a la red; si no hay red se entrega la copia vieja. También se precachean en `install`. |
-| `data/manifiestos*` (historial consolidado) | `bam-manifiestos-vN` | **Network First + fallback** | Siempre intenta la red primero (dato fresco para coordinación). Si falla, entrega la última copia; si no hay copia, responde JSON vacío con `503`. |
+| `data/manifiestos*` (historial consolidado) | `bam-manifiestos-vN` | **Network First + fallback** | Siempre intenta la red primero (dato fresco para coordinación). Si falla, entrega la última copia; si no hay copia, responde JSON vacío con `503`. Se guarda una primera copia en `install` para que funcione en Modo Avión desde la primera apertura. |
 | `POST` de sincronización y otros orígenes | — | Sin intervenir | El SW no toca peticiones que no son `GET` ni de otro dominio. |
 
 **Gestión de cuota con expulsión FIFO:** después de cada respuesta guardada en `bam-manifiestos-vN`, `limitarCacheFIFO()` revisa `cache.keys()` (que vienen en orden de inserción; un `cache.put` sobre una URL existente la mueve al final) y borra las más antiguas hasta dejar **30** (`BAM_CONFIG.RULES.MAX_MANIFIESTOS_CACHE`). El uso real de almacenamiento se consulta con `navigator.storage.estimate()` (`InstallHelper.obtenerUsoAlmacenamiento()`).
 
-**Ciclo de vida:** `install` → precache + `skipWaiting()`; `activate` → borra las cachés `bam-*` que no sean de la versión actual + `clients.claim()`.
+**Ciclo de vida:** `install` → precache (App Shell, catálogos e historial) + `skipWaiting()`; `activate` → borra las cachés `bam-*` que no sean de la versión actual + `clients.claim()`.
 
 > **Al subir cambios a GitHub Pages hay que incrementar `VERSION_CACHE` en `sw.js`**; si no, los teléfonos siguen mostrando la versión cacheada. En la compu, durante el desarrollo: DevTools → Application → Service Workers → marcar *Update on reload*.
 
@@ -120,7 +121,7 @@ Ningún permiso de hardware se solicita al cargar la app. `GeoHelper` y `CameraH
 
 1. **Aceptar** → recién ahí se llama a `navigator.geolocation.getCurrentPosition()` o `navigator.mediaDevices.getUserMedia()`.
 2. **Cancelar** → no se invoca la API sensible; GPS activa el Plan B y cámara rechaza con `Error('CANCELADO')`.
-3. Los listeners se eliminan y el modal se oculta al terminar, así que no quedan manifiestos duplicados.
+3. Los listeners se eliminan y el modal se oculta al terminar, así que no se acumulan listeners duplicados.
 
 **RN-01 (andén):** con `enableHighAccuracy: true`, `timeout: 10000` y `maximumAge: 0`, se calcula Haversine (radio 6 371 000 m) contra `latitudAnden` / `longitudAnden` de la sucursal.
 
@@ -128,7 +129,7 @@ Ningún permiso de hardware se solicita al cargar la app. `GeoHelper` y `CameraH
 | --- | --- | --- |
 | `en_anden` | `accuracy ≤ 50 m` y `distancia ≤ 150 m` | Coordenadas guardadas; no pide nada extra |
 | `fuera_rango` | `accuracy ≤ 50 m` y `distancia > 150 m` | `requiereJustificacion: true` |
-| `manual_anden` (Plan B) | timeout, error, permiso negado, cancelación, sin `navigator.geolocation` o `accuracy > 50 m` | `requiereFolioProveedor: true`; coordenadas `null` |
+| `manual_anden` (Plan B) | timeout, error, permiso negado, cancelación, sin `navigator.geolocation` o `accuracy > 50 m` | `requiereFolioProveedor: true`; se guarda `coordenadasAnden: { lat: null, lng: null, precisionMetros: null }` y `distanciaMetros: null` |
 
 `validarPresenciaEnAnden()` **siempre resuelve**: el Plan B evita que el recolector se quede colgado en un andén subterráneo sin señal.
 
@@ -185,7 +186,9 @@ El service worker escucha `event.tag === BAM_CONFIG.SYNC_TAG` y usa `event.waitU
 
 ### Integración (`app.js`)
 
-Al cargar (`DOMContentLoaded`): registra el Service Worker, la instalabilidad y el indicador de red, suscribe los eventos de sync y carga catálogos (`Promise.all` + respaldo a IndexedDB) e historial remoto. Si existe un manifiesto `en_carga`, lo reanuda (el brigadista pudo cerrar la app a media carga). El flujo es: iniciar recolección → validar GPS en andén → crear manifiesto → agregar lotes (con vista previa de semáforo y neto) → foto → cerrar → `SyncHelper.programarSincronizacion()`. GPS y cámara nunca se piden al cargar: solo aparece su tarjeta de Pre-Permiso cuando el usuario inicia la recolección o toma la foto. La navegación por `data-vista` refresca el Outbox (`OutboxView.refrescar()`), el Tablero y la vista Sistema al entrar a cada sección.
+Al cargar (`DOMContentLoaded`): registra el Service Worker, la instalabilidad y el indicador de red, suscribe los eventos de sync, envía los manifiestos pendientes si hay red (respaldo para iOS, donde no existe Background Sync) y carga catálogos (`Promise.all` + respaldo a IndexedDB; los recolectores vienen de la Cache API) e historial remoto. Si existe un manifiesto `en_carga`, lo reanuda (el brigadista pudo cerrar la app a media carga). El flujo es: iniciar recolección → validar GPS en andén → crear manifiesto → agregar lotes (con vista previa de semáforo y neto) → foto → cerrar → `SyncHelper.programarSincronizacion()`. GPS y cámara nunca se piden al cargar: solo aparece su tarjeta de Pre-Permiso cuando el usuario inicia la recolección o toma la foto. La navegación por `data-vista` refresca el Outbox (`OutboxView.refrescar()`), el Tablero y la vista Sistema al entrar a cada sección.
+
+---
 
 ## Instalabilidad
 
