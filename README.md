@@ -67,7 +67,7 @@ BancoAlimentos/
 
 - [x] **Esquema de Object Stores (`IndexedDB`)** — *Integrante 2* (ver abajo)
 - [x] **Estrategias de Caché (App Shell, TTL 24h y FIFO 30)** — *Integrante 1* (ver abajo)
-- [ ] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3*
+- [x] **Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera** — *Integrante 3* (ver abajo)
 - [ ] **Reglas Sanitarias (RN-01 a RN-07) y Tablero de Acopio** — *Integrante 4*
 
 ---
@@ -109,6 +109,53 @@ Las escrituras se confirman cuando termina la transacción. La importación de h
 **Ciclo de vida:** `install` → precache + `skipWaiting()`; `activate` → borra las cachés `bam-*` que no sean de la versión actual + `clients.claim()`.
 
 > **Al subir cambios a GitHub Pages hay que incrementar `VERSION_CACHE` en `sw.js`**; si no, los teléfonos siguen mostrando la versión cacheada. En la compu, durante el desarrollo: DevTools → Application → Service Workers → marcar *Update on reload*.
+
+---
+
+## Protocolo de Background Sync, Pre-Permisos y prevención de condiciones de carrera (Módulo 3)
+
+### Pre-Permisos (GPS y cámara)
+
+Ningún permiso de hardware se solicita al cargar la app. `GeoHelper` y `CameraHelper` muestran primero una tarjeta de **Pre-Permiso** (`#modal-prepermiso-gps` / `#modal-prepermiso-camara`):
+
+1. **Aceptar** → recién ahí se llama a `navigator.geolocation.getCurrentPosition()` o `navigator.mediaDevices.getUserMedia()`.
+2. **Cancelar** → no se invoca la API sensible; GPS activa el Plan B y cámara rechaza con `Error('CANCELADO')`.
+3. Los listeners se eliminan y el modal se oculta al terminar, así que no quedan manifiestos duplicados.
+
+**RN-01 (andén):** con `enableHighAccuracy: true`, `timeout: 10000` y `maximumAge: 0`, se calcula Haversine (radio 6 371 000 m) contra `latitudAnden` / `longitudAnden` de la sucursal.
+
+| Resultado | Condición | Efecto en el manifiesto |
+| --- | --- | --- |
+| `en_anden` | `accuracy ≤ 50 m` y `distancia ≤ 150 m` | Coordenadas guardadas; no pide nada extra |
+| `fuera_rango` | `accuracy ≤ 50 m` y `distancia > 150 m` | `requiereJustificacion: true` |
+| `manual_anden` (Plan B) | timeout, error, permiso negado, cancelación, sin `navigator.geolocation` o `accuracy > 50 m` | `requiereFolioProveedor: true`; coordenadas `null` |
+
+`validarPresenciaEnAnden()` **siempre resuelve**: el Plan B evita que el recolector se quede colgado en un andén subterráneo sin señal.
+
+**RN-05 / RN-06 (cámara):** el `<video>` usa `autoplay playsinline muted` para iOS; al capturar se dibuja el frame en `#canvas-captura`, se llama a `detenerCamara()` de inmediato (`track.stop()` en todos los tracks y `srcObject = null`) y la imagen se reescala en `<canvas>` a **≤ 800 px** de ancho, JPEG calidad **0.7** (`data:image/jpeg;base64,...`). Si no hay `getUserMedia` o el navegador niega el permiso, se usa `#inp-foto-fallback` con el mismo helper de compresión.
+
+### Cola de sincronización e idempotencia
+
+`SyncHelper.procesarOutbox(origen)` es la **única** función que envía. Lee `DBHelper.obtenerPendientesOutbox()`, hace un `POST` por manifiesto a `BAM_CONFIG.URLS.SYNC_ENDPOINT` con `Promise.all` y, si `res.ok`, llama a `DBHelper.marcarManifiestoSincronizado(folio, { origen, respuestaServidor })`. Esa marca es **idempotente**: un reintento sobre el mismo folio devuelve `{ actualizado: false }` y no duplica la bitácora. Devuelve `{ sincronizados: [folios], fallidos: [folios] }`.
+
+### Condiciones de carrera
+
+Se evitan con tres mecanismos:
+
+1. **Cerrojo (`sincronizando`):** si `sync` y `online` llegan al mismo tiempo, el segundo recibe la *misma* Promise; no hay dos envíos paralelos.
+2. **Registro condicional de `online`:** `inicializarSync()` solo escucha `online` cuando **no** existe `SyncManager` (Safari/iOS). Con Background Sync disponible, el navegador dispara `sync` y no se registra `online`, eliminando la carrera.
+3. **Marcado idempotente:** aunque se repita un evento, el manifiesto ya `sincronizado` no se reenvía ni se vuelve a escribir en bitácora.
+
+El service worker escucha `event.tag === BAM_CONFIG.SYNC_TAG` y usa `event.waitUntil(...)`. Si `fallidos` no está vacío, **rechaza** la Promise para que el navegador reintente más tarde. Notifica a las pestañas abiertas con `clients.matchAll({ includeUncontrolled: true, type: 'window' })` + `client.postMessage()`:
+
+```js
+{ tipo: 'SYNC_COMPLETE', origen: 'sync', sincronizados: ['BAM-...'], fallidos: [] }
+{ tipo: 'SYNC_ERROR',    origen: 'sync', error: 'mensaje' }
+```
+
+`app.js` se suscribe con `SyncHelper.suscribirEventosSync(cb)` y refresca el outbox al recibir `SYNC_COMPLETE`.
+
+> **Importante:** `sync-helper.js` se importa dentro de `sw.js` con `importScripts()`. Por eso no usa `window`/`document` en el nivel superior y conserva `})(self);`.
 
 ## Instalabilidad
 
